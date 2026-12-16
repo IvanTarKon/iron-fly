@@ -23,6 +23,7 @@ run_check() {
 }
 run_check audit "$PYTHON" scripts/audit_upstream.py
 run_check controller-output-tests "$PYTHON" tests/test_controller_output.py
+run_check servo-bench-tests "$PYTHON" tests/test_servo_bench.py
 run_check pca9685-tests "$PYTHON" tests/test_pca9685_backend.py
 run_check actuator-tests "$PYTHON" tests/test_actuator_sink.py
 run_check motion-tests "$PYTHON" tests/test_motion.py

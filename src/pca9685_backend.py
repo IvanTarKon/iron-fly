@@ -5,7 +5,7 @@ Registers: NXP PCA9685 rev.4 sections 7.3.1..7.3.5. No I/O in constructor.
 import math
 import time
 from actuator_sink import ActuatorFault, number
-from joint_names import JOINTS
+from joint_names import JOINTS, select_joints
 
 MODE1, MODE2, LED0, ALL_OFF_H, PRE_SCALE = 0x00, 0x01, 0x06, 0xFD, 0xFE
 
@@ -17,7 +17,7 @@ def open_bus(bus_number):
 
 class Pca9685Backend:
     def __init__(self, *, bus_number, addresses, frequency_hz, oscillator_hz=25_000_000,
-                 bus_factory=open_bus):
+                 bus_factory=open_bus, joints=JOINTS):
         if type(bus_number) is not int or bus_number < 0:
             raise ValueError('explicit nonnegative I2C bus number required')
         if not isinstance(addresses, dict) or len(addresses) != 2 or any(
@@ -31,6 +31,7 @@ class Pca9685Backend:
         ratio = oscillator_hz / (4096 * frequency_hz)
         if not math.isfinite(ratio) or not 3.5 <= ratio < 256.5:
             raise ValueError('frequency outside supported prescaler range')
+        self.joints = select_joints(joints)
         self.prescale = math.floor(ratio + .5) - 1
         self.actual_frequency_hz = oscillator_hz / (4096 * (self.prescale + 1))
         self.addresses = dict(addresses)
@@ -105,8 +106,8 @@ class Pca9685Backend:
         if not self.armed or not self.initialized or self.fault:
             raise ActuatorFault('backend disabled; explicit initialization/arm required')
         try:
-            if len(frame) != 18 or {t.joint for t in frame} != set(JOINTS):
-                raise ValueError('18 unique named pulse targets required')
+            if len(frame) != len(self.joints) or {t.joint for t in frame} != set(self.joints):
+                raise ValueError('pulse targets must match selected joints')
             encoded, endpoints = [], set()
             for target in frame:
                 if target.board not in self.addresses or type(target.channel) is not int or not 0 <= target.channel < 16:

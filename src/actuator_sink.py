@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import math
 from typing import Protocol
 
-from joint_names import JOINTS
+from joint_names import JOINTS, select_joints
 
 
 
@@ -36,15 +36,16 @@ def number(value):
     return type(value) in (int, float) and math.isfinite(value)
 
 
-def validate_profile(profile):
-    """Require every named joint; no geometry, wiring or calibration defaults."""
+def validate_profile(profile, joints=JOINTS):
+    """Require the selected named joints; no geometry, wiring or calibration defaults."""
     if not isinstance(profile, dict) or set(profile) != {'joints'}:
         raise ValueError('profile must contain only joints')
+    joints = select_joints(joints)
     rows = profile['joints']
-    if not isinstance(rows, dict) or set(rows) != set(JOINTS):
-        raise ValueError('exactly 18 named joints required')
+    if not isinstance(rows, dict) or set(rows) != set(joints):
+        raise ValueError('profile must match selected named joints exactly')
     result, endpoints = [], set()
-    for joint in JOINTS:
+    for joint in joints:
         row = rows[joint]
         if not isinstance(row, dict) or set(row) != {'board', 'channel', 'angles_rad', 'pulses_us'}:
             raise ValueError(f'{joint}: expected board/channel/angles_rad/pulses_us')
@@ -78,8 +79,8 @@ class ActuatorSink:
     recover() confirms disable and clears the fault, but does not arm.
     The caller must enforce cadence and monitor process/I/O liveness externally.
     """
-    def __init__(self, profile, backend: Backend):
-        self.calibration = validate_profile(profile)  # before any backend call
+    def __init__(self, profile, backend: Backend, *, joints=JOINTS):
+        self.calibration = validate_profile(profile, joints)  # before any backend call
         self.backend = backend
         self.armed = False
         self.fault = ''
@@ -131,7 +132,8 @@ class ActuatorSink:
             if not isinstance(output.angles, (tuple, list)) or len(output.angles) != 18:
                 raise ValueError('expected 18 angles')
             frame = []
-            for cal, q in zip(self.calibration, output.angles):
+            for cal in self.calibration:
+                q = output.angles[JOINTS.index(cal.joint)]
                 a, b, c = cal.angles_rad
                 if not number(q) or not a <= q <= c:
                     raise ValueError(f'{cal.joint}: outside calibrated range')
