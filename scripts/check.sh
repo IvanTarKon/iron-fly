@@ -22,6 +22,9 @@ run_check() {
   if [ "$code" -ne 0 ]; then own=1; cat "reports/$name.txt"; fi
 }
 run_check audit "$PYTHON" scripts/audit_upstream.py
+run_check controller-output-tests "$PYTHON" tests/test_controller_output.py
+run_check pca9685-tests "$PYTHON" tests/test_pca9685_backend.py
+run_check actuator-tests "$PYTHON" tests/test_actuator_sink.py
 run_check motion-tests "$PYTHON" tests/test_motion.py
 run_check brain-tests "$PYTHON" tests/test_brain_control.py
 run_check trajectory-build "${CXX:-g++}" -std=c++17 -Wall -Wextra -Werror -O2 -I"$fw/src" tests/trajectory_probe.cpp -o build/trajectory_probe

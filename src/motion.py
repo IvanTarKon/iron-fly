@@ -13,7 +13,7 @@ from simulation import Firmware, SimTransport
 from hexapod import HexapodClient, GaitId
 from hexapod.client import DEFAULT_CONFIG
 
-LEGS = ('front_left', 'middle_left', 'rear_left', 'front_right', 'middle_right', 'rear_right')
+from joint_names import LEGS
 MAP = (5, 4, 3, 0, 1, 2)
 PERIOD = 0.02
 TIMEOUT = 0.5
