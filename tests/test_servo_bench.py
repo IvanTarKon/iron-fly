@@ -57,7 +57,7 @@ class BenchTest(unittest.TestCase):
 
     def test_real_all_and_missing_confirmation_rejected_before_backend(self):
         with patch('servo_bench.Pca9685Backend') as factory, contextlib.redirect_stderr(io.StringIO()):
-            for args in (['--joint','all','--real-bench'],['--joint',JOINTS[0],'--real-bench']):
+            for args in (['--joint','all','--real-bench'],['--leg','front_left','--real-bench'],['--joint',JOINTS[0],'--real-bench'],['--joint',JOINTS[0],'--leg','front_left']):
                 with self.assertRaises(SystemExit):main(args)
             factory.assert_not_called()
 

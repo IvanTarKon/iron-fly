@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import time
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / p) for p in ('src', 'examples')]
-from joint_names import JOINTS
+from joint_names import JOINTS, LEGS
 from actuator_sink import ActuatorSink, FakeBackend, ActuatorFault, number, validate_profile
 from actuator_fake import synthetic_profile
 from pca9685_backend import Pca9685Backend
@@ -32,7 +32,9 @@ def check_period(now, previous):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--joint', required=True, choices=(*JOINTS, 'all'))
+    selection = parser.add_mutually_exclusive_group(required=True)
+    selection.add_argument('--joint', choices=(*JOINTS, 'all'))
+    selection.add_argument('--leg', choices=LEGS)
     parser.add_argument('--seconds', type=float, default=3., help='finite 0.1..10 seconds')
     parser.add_argument('--real-bench', action='store_true')
     parser.add_argument('--profile', type=Path, help='separate JSON hardware bench profile')
@@ -40,10 +42,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not number(args.seconds) or not .1 <= args.seconds <= 10:
         parser.error('--seconds must be finite 0.1..10')
-    joints = JOINTS if args.joint == 'all' else (args.joint,)
+    joints = (tuple(j for j in JOINTS if j.startswith(args.leg + '.')) if args.leg
+              else (JOINTS if args.joint == 'all' else (args.joint,)))
     if args.real_bench:
         if len(joints) != 1:
-            parser.error('all real servos prohibited with demo geometry')
+            parser.error('multiple real servos (leg/all) prohibited with demo geometry')
         if not args.profile or not args.confirm_unloaded_disconnected_and_independent_power_cut:
             parser.error('real bench requires separate profile and explicit unloaded/disconnected/power-cut confirmation')
         raw = json.loads(args.profile.read_text())
