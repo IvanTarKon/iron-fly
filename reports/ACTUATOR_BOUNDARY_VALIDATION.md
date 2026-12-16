@@ -42,3 +42,21 @@ I/O, отказ целого кадра без частичной записи, 
 Следующий шаг — получить параметры устройства/механики и индивидуальную
 калибровку, затем реализовать и испытать backend. Подробный контракт и ограничения:
 [ACTUATOR_OUTPUT.md](../docs/ACTUATOR_OUTPUT.md).
+
+## Дополнение: выдача именованных углов JSON Lines
+
+Добавлен явно включаемый `examples/controller_only.py --jsonl`; обычный режим
+сохранён. Имена вынесены в общий src/joint_names.py, используемый контроллером,
+actuator sink и JSON-выходом. Реализация походок не менялась.
+
+Настоящий CLI smoke: `python examples/controller_only.py --seconds 1 --jsonl`.
+Весь stdout захвачен subprocess и разобран json.loads построчно: 50/50 кадров,
+по 18 имён в общем порядке, единицы rad для углов и s для времени,
+возрастающее время с шагом 0.02, булевы valid/armed/powered/command_ready.
+На первом кадре OFF, valid=true, armed=false, powered=false, command_ready=false.
+Никакого текстового footer и вывода в stderr в этом запуске нет.
+
+Повторные проверки: 3 теста сериализации, 7 actuator, 8 motion, 5 brain — OK,
+всего 23. `git diff --check` прошёл. Полный PyBullet не повторялся. Прежние
+25 upstream failures и ограничения непроверенного оборудования сохраняются.
+Инструкция передачи и выдержка реального кадра: docs/ANGLE_OUTPUT.md.
