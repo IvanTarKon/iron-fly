@@ -1,4 +1,4 @@
-"""Calibrated output boundary. No I2C access or physical backend is provided."""
+"""Calibrated output boundary. I2C access belongs to the separately supplied backend."""
 from dataclasses import dataclass
 import math
 from typing import Protocol
